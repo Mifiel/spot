@@ -88,6 +88,7 @@ export interface QueryParam {
 
 export interface Body {
   type: Type;
+  contentType?: string;
 }
 
 export interface Oa3Server {

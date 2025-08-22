@@ -293,8 +293,9 @@ function endpointRequestBodyToRequestBodyObject(
   requestBody: Body,
   typeTable: TypeTable
 ): RequestBodyObject {
+  const contentType = requestBody.contentType ?? "application/json";
   const content = {
-    "application/json": {
+    [contentType]: {
       schema: typeToSchemaOrReferenceObject(requestBody.type, typeTable)
     }
   };

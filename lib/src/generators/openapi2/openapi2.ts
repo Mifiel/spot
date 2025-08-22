@@ -146,11 +146,18 @@ function endpointToOperationObject(
 ): OperationObject {
   const endpointRequest = endpoint.request;
 
+  // Determine consumes from request body content type
+  let consumes: string[] | undefined;
+  if (endpointRequest?.body?.contentType) {
+    consumes = [endpointRequest.body.contentType];
+  }
+
   return {
     tags: endpoint.tags.length > 0 ? endpoint.tags : undefined,
     description: endpoint.description,
     summary: endpoint.summary,
     operationId: endpoint.name,
+    consumes,
     parameters:
       endpointRequest &&
       endpointRequestToParameterObjects(endpointRequest, typeTable, config),
