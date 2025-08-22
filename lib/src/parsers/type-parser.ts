@@ -59,6 +59,7 @@ import {
 import { err, ok, Result } from "../util";
 import { getJsDoc, getPropertyName } from "./parser-helpers";
 import { extractJSDocSchemaProps } from "./schemaprop-parser";
+import { extractJSDocExamples } from "./example-parser";
 
 export function parseType(
   typeNode: TypeNode,
@@ -379,11 +380,15 @@ function parseObjectLiteralType(
       type.schemaProps = schemaProps?.unwrap();
     }
 
+    const examples = extractJSDocExamples(getJsDoc(ps), type);
+    if (examples && examples.isErr()) return examples;
+
     const prop = {
       name: getPropertyName(ps),
       description: getJsDoc(ps)?.getDescription().trim(),
       type: propTypeResult.unwrap(),
-      optional: ps.hasQuestionToken()
+      optional: ps.hasQuestionToken(),
+      examples: examples?.unwrap()
     };
 
     objectProperties.push(prop);
@@ -443,11 +448,15 @@ function parseInterfaceDeclaration(
       type.schemaProps = schemaProps?.unwrap();
     }
 
+    const examples = extractJSDocExamples(getJsDoc(ps), type);
+    if (examples && examples.isErr()) return examples;
+
     const prop = {
       name: getPropertyName(ps),
       description: getJsDoc(ps)?.getDescription().trim(),
       type: propTypeResult.unwrap(),
-      optional: ps.hasQuestionToken()
+      optional: ps.hasQuestionToken(),
+      examples: examples?.unwrap()
     };
 
     objectProperties.push(prop);

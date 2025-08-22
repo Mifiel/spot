@@ -222,6 +222,7 @@ describe("type parser", () => {
             description: "Property description",
             name: "propertyA",
             optional: false,
+            examples: undefined,
             type: {
               kind: TypeKind.STRING,
               schemaProps: [
@@ -236,6 +237,7 @@ describe("type parser", () => {
             description: undefined,
             name: "propertyB",
             optional: true,
+            examples: undefined,
             type: {
               kind: TypeKind.BOOLEAN,
               schemaProps: undefined
@@ -274,6 +276,7 @@ describe("type parser", () => {
               description: undefined,
               name: "a",
               optional: false,
+              examples: undefined,
               type: {
                 kind: TypeKind.BOOLEAN,
                 schemaProps: undefined
@@ -444,6 +447,7 @@ describe("type parser", () => {
             description: undefined,
             name: "interfaceProperty",
             optional: false,
+            examples: undefined,
             type: {
               kind: TypeKind.BOOLEAN,
               schemaProps: undefined
@@ -476,6 +480,7 @@ describe("type parser", () => {
             description: "InterfaceProperty description",
             name: "interfaceProperty",
             optional: false,
+            examples: undefined,
             type: {
               kind: TypeKind.BOOLEAN,
               schemaProps: [
@@ -513,6 +518,7 @@ describe("type parser", () => {
             description: undefined,
             name: "interfaceExtendsProperty",
             optional: false,
+            examples: undefined,
             type: {
               kind: TypeKind.BOOLEAN,
               schemaProps: undefined
@@ -522,6 +528,7 @@ describe("type parser", () => {
             description: undefined,
             name: "interfaceProperty",
             optional: false,
+            examples: undefined,
             type: {
               kind: TypeKind.BOOLEAN,
               schemaProps: undefined
@@ -578,6 +585,7 @@ describe("type parser", () => {
                 description: undefined,
                 name: "typeA",
                 optional: false,
+                examples: undefined,
                 type: {
                   kind: TypeKind.STRING,
                   schemaProps: undefined
@@ -592,6 +600,7 @@ describe("type parser", () => {
                 description: undefined,
                 name: "typeB",
                 optional: false,
+                examples: undefined,
                 type: {
                   kind: TypeKind.BOOLEAN,
                   schemaProps: undefined

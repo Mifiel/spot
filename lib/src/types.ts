@@ -1,4 +1,5 @@
 import assertNever from "assert-never";
+import { Example } from "./definitions";
 
 export enum TypeKind {
   NULL = "null",
@@ -137,6 +138,7 @@ export interface ObjectPropertiesType {
   description?: string;
   optional: boolean;
   type: Type;
+  examples?: Example[];
 }
 
 export interface ObjectType {

@@ -21,11 +21,13 @@ import {
   possibleRootTypes,
   SchemaProp
 } from "../../types";
+import { Example } from "../../definitions";
 import {
   AllOfSchemaObject,
   ArraySchemaObject,
   BooleanSchemaObject,
   DiscriminatorObject,
+  ExamplesSet,
   IntegerSchemaObject,
   NumberSchemaObject,
   ObjectPropertiesSchemaObject,
@@ -220,6 +222,10 @@ function objectTypeToSchema(
             );
             if (!isReferenceObject(propType)) {
               propType.description = property.description;
+              // For schema objects, use the first example as the 'example' field
+              if (property.examples && property.examples.length > 0) {
+                propType.example = property.examples[0].value;
+              }
             }
             acc[property.name] = propType;
             return acc;
@@ -473,4 +479,15 @@ export function isReferenceObject(
   typeObject: SchemaObject | ReferenceObject
 ): typeObject is ReferenceObject {
   return "$ref" in typeObject;
+}
+
+export function exampleToOpenApiExampleSet(
+  examples?: Example[]
+): ExamplesSet | undefined {
+  return examples?.reduce<ExamplesSet>((acc, example: Example) => {
+    acc[example.name] = {
+      value: example.value
+    };
+    return acc;
+  }, {});
 }

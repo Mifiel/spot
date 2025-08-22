@@ -45,7 +45,8 @@ import {
 } from "./openapi3-specification";
 import {
   typeToSchemaOrReferenceObject,
-  isReferenceObject
+  isReferenceObject,
+  exampleToOpenApiExampleSet
 } from "./openapi3-type-util";
 
 const DEFAULT_SECURITY_HEADER_SCHEME_NAME = "SecurityHeader";
@@ -409,16 +410,7 @@ function httpMethodToPathItemMethod(
   }
 }
 
-function exampleToOpenApiExampleSet(
-  examples?: Example[]
-): ExamplesSet | undefined {
-  return examples?.reduce<ExamplesSet>((acc, example: Example) => {
-    acc[example.name] = {
-      value: example.value
-    };
-    return acc;
-  }, {});
-}
+
 
 function contractToOa3ServerObject(
   contract: Contract
