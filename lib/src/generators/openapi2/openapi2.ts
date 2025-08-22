@@ -38,7 +38,7 @@ import {
   isReferenceSchemaObject
 } from "./openapi2-type-util";
 
-const SECURITY_HEADER_SCHEME_NAME = "SecurityHeader";
+const DEFAULT_SECURITY_HEADER_SCHEME_NAME = "SecurityHeader";
 
 export function generateOpenAPI2(contract: Contract): OpenApiV2 {
   const typeTable = TypeTable.fromArray(contract.types);
@@ -60,11 +60,20 @@ export function generateOpenAPI2(contract: Contract): OpenApiV2 {
     securityDefinitions: contractSecurityToSecurityDefinitionsObject(
       contract.security
     ),
-    security: contract.security && [
-      {
-        [SECURITY_HEADER_SCHEME_NAME]: []
-      }
-    ]
+    security:
+      contract.security && contract.security.length > 0
+        ? [
+            contract.security.reduce(
+              (acc, securityHeader) => {
+                acc[
+                  securityHeader.authName || DEFAULT_SECURITY_HEADER_SCHEME_NAME
+                ] = [];
+                return acc;
+              },
+              {} as Record<string, string[]>
+            )
+          ]
+        : undefined
   };
 
   return openapi;
@@ -91,16 +100,19 @@ function contractTypesToDefinitionsObject(
 function contractSecurityToSecurityDefinitionsObject(
   security: Contract["security"]
 ): SecurityDefinitionsObject | undefined {
-  return (
-    security && {
-      [SECURITY_HEADER_SCHEME_NAME]: {
-        type: "apiKey",
-        in: "header",
-        name: security.name,
-        description: security.description
-      }
-    }
-  );
+  if (!security || security.length === 0) {
+    return undefined;
+  }
+
+  return security.reduce((acc, securityHeader) => {
+    acc[securityHeader.authName || DEFAULT_SECURITY_HEADER_SCHEME_NAME] = {
+      type: "apiKey",
+      in: "header",
+      name: securityHeader.name,
+      description: securityHeader.description
+    };
+    return acc;
+  }, {} as SecurityDefinitionsObject);
 }
 
 function endpointsToPathsObject(

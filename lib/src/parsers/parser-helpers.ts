@@ -99,6 +99,21 @@ export function getPropertyWithDecorator(
 }
 
 /**
+ * Retrieve all properties from a class declaration with a particular decorator.
+ *
+ * @param klass class declaration
+ * @param decoratorName name of decorator to search for
+ */
+export function getPropertiesWithDecorator(
+  klass: ClassDeclaration,
+  decoratorName: string
+): PropertyDeclaration[] {
+  return klass
+    .getProperties()
+    .filter(p => p.getDecorator(decoratorName) !== undefined);
+}
+
+/**
  * Retrieve a method from a class declaration with a particular decorator.
  *
  * @param klass class declaration

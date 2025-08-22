@@ -6,7 +6,7 @@ export interface Contract {
   version?: string;
   config: Config;
   types: { name: string; typeDef: TypeDef }[];
-  security?: SecurityHeader;
+  security?: SecurityHeader[];
   endpoints: Endpoint[];
   oa3servers?: Oa3Server[];
 }
@@ -23,6 +23,10 @@ export interface SecurityHeader {
   name: string;
   description?: string;
   type: Type;
+  authType?: "apiKey" | "http" | "oauth2" | "openIdConnect";
+  scheme?: string;
+  in?: "query" | "header" | "cookie";
+  authName?: string;
 }
 
 export interface Endpoint {

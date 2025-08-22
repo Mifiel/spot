@@ -13,7 +13,7 @@ import {
   getJsDoc,
   getObjLiteralProp,
   getObjLiteralPropOrThrow,
-  getPropertyWithDecorator,
+  getPropertiesWithDecorator,
   getPropValueAsStringOrThrow,
   getSelfAndLocalDependencies
 } from "./parser-helpers";
@@ -73,13 +73,22 @@ export function parseContract(
   if (configResult.isErr()) return configResult;
   const config = configResult.unwrap();
 
-  // Handle security
-  const securityHeaderProp = getPropertyWithDecorator(klass, "securityHeader");
-  const securityResult =
-    securityHeaderProp &&
-    parseSecurityHeader(securityHeaderProp, typeTable, lociTable);
-  if (securityResult && securityResult.isErr()) return securityResult;
-  const security = securityResult?.unwrap();
+  // Handle security headers (support multiple)
+  const securityHeaderProps = getPropertiesWithDecorator(
+    klass,
+    "securityHeader"
+  );
+  const securityHeaders = [];
+  for (const securityHeaderProp of securityHeaderProps) {
+    const securityResult = parseSecurityHeader(
+      securityHeaderProp,
+      typeTable,
+      lociTable
+    );
+    if (securityResult.isErr()) return securityResult;
+    securityHeaders.push(securityResult.unwrap());
+  }
+  const security = securityHeaders.length > 0 ? securityHeaders : undefined;
 
   // Add location data
   lociTable.addMorphNode(LociTable.apiClassKey(), klass);

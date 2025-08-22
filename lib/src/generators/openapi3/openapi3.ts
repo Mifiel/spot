@@ -11,7 +11,8 @@ import {
   isSpecificResponse,
   Oa3ServerVariable,
   Request,
-  Response
+  Response,
+  SecurityHeader
 } from "../../definitions";
 import {
   areStringLiteralTypes,
@@ -47,7 +48,7 @@ import {
   isReferenceObject
 } from "./openapi3-type-util";
 
-const SECURITY_HEADER_SCHEME_NAME = "SecurityHeader";
+const DEFAULT_SECURITY_HEADER_SCHEME_NAME = "SecurityHeader";
 
 export function generateOpenAPI3(contract: Contract): OpenApiV3 {
   const typeTable = TypeTable.fromArray(contract.types);
@@ -65,11 +66,20 @@ export function generateOpenAPI3(contract: Contract): OpenApiV3 {
       contract.config
     ),
     components: contractToComponentsObject(contract, typeTable),
-    security: contract.security && [
-      {
-        [SECURITY_HEADER_SCHEME_NAME]: []
-      }
-    ],
+    security:
+      contract.security && contract.security.length > 0
+        ? [
+            contract.security.reduce(
+              (acc, securityHeader) => {
+                acc[
+                  securityHeader.authName || DEFAULT_SECURITY_HEADER_SCHEME_NAME
+                ] = [];
+                return acc;
+              },
+              {} as Record<string, string[]>
+            )
+          ]
+        : undefined,
     servers: contract.oa3servers && contractToOa3ServerObject(contract)
   };
 
@@ -80,7 +90,10 @@ function contractToComponentsObject(
   contract: Contract,
   typeTable: TypeTable
 ): ComponentsObject | undefined {
-  if (contract.types.length === 0 && contract.security === undefined) {
+  if (
+    contract.types.length === 0 &&
+    (!contract.security || contract.security.length === 0)
+  ) {
     return undefined;
   }
 
@@ -89,15 +102,60 @@ function contractToComponentsObject(
       contract.types.length > 0
         ? contractTypesToComponentsObjectSchemas(contract.types, typeTable)
         : undefined,
-    securitySchemes: contract.security && {
-      [SECURITY_HEADER_SCHEME_NAME]: {
-        type: "apiKey",
-        in: "header",
-        name: contract.security.name,
-        description: contract.security.description
-      }
-    }
+    securitySchemes:
+      contract.security && contract.security.length > 0
+        ? contract.security.reduce(
+            (acc, securityHeader) => {
+              const schemes = acc || {};
+              schemes[
+                securityHeader.authName || DEFAULT_SECURITY_HEADER_SCHEME_NAME
+              ] = createSecuritySchemeObject(securityHeader);
+              return schemes;
+            },
+            {} as ComponentsObject["securitySchemes"]
+          )
+        : undefined
   };
+}
+
+function createSecuritySchemeObject(security: SecurityHeader) {
+  const authType = security.authType || "apiKey";
+  const inLocation = security.in || "header";
+
+  switch (authType) {
+    case "apiKey":
+      return {
+        type: "apiKey" as const,
+        in: inLocation,
+        name: security.name,
+        description: security.description
+      };
+    case "http":
+      return {
+        type: "http" as const,
+        scheme: security.scheme || "bearer",
+        description: security.description
+      };
+    case "oauth2":
+      return {
+        type: "oauth2" as const,
+        flows: {}, // This would need additional configuration
+        description: security.description
+      };
+    case "openIdConnect":
+      return {
+        type: "openIdConnect" as const,
+        openIdConnectUrl: "", // This would need additional configuration
+        description: security.description
+      };
+    default:
+      return {
+        type: "apiKey" as const,
+        in: inLocation,
+        name: security.name,
+        description: security.description
+      };
+  }
 }
 
 function endpointsToPathsObject(
