@@ -187,7 +187,7 @@ export interface StringSchemaObject extends SchemaObjectBase {
    * OpenAPI allows custom formats. We constrain the format here to those
    * that OpenAPI has defined and custom formats that Spot may produce.
    */
-  format?: "date" | "date-time" | "password" | "byte" | "binary";
+  format?: "date" | "date-time" | "password" | "byte" | "binary" | "email" | "uuid";
   pattern?: string;
   enum?: (string | null)[];
   default?: string;

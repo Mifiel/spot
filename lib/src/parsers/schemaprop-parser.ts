@@ -231,6 +231,7 @@ export const propTypeMap = new Map<
       ]
     }
   ],
+  ["format", { type: "string", targetTypes: [TypeKind.STRING] }],
   ["exclusiveMaximum", { type: "boolean", targetTypes: ["number"] }],
   ["exclusiveMinimum", { type: "boolean", targetTypes: ["number"] }],
   ["maximum", { type: "number", targetTypes: ["number"] }],
