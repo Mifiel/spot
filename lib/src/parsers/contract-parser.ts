@@ -1,5 +1,5 @@
 import { ClassDeclaration, SourceFile } from "ts-morph";
-import { Config, Contract, Endpoint } from "../definitions";
+import { Config, Contract, Endpoint, Webhook } from "../definitions";
 import { ParserError } from "../errors";
 import { LociTable } from "../locations";
 import { ApiConfig } from "../syntax/api";
@@ -18,6 +18,7 @@ import {
   getSelfAndLocalDependencies
 } from "./parser-helpers";
 import { parseSecurityHeader } from "./security-header-parser";
+import { parseWebhook } from "./webhook-parser";
 
 import { parseOa3Servers } from "./oa3server-parser";
 
@@ -119,6 +120,24 @@ export function parseContract(
   if (endpointsResult.isErr()) return endpointsResult;
   const endpoints = endpointsResult.unwrap();
 
+  // Parse all webhooks
+  const webhookClasses = projectFiles.reduce<ClassDeclaration[]>(
+    (acc, currentFile) =>
+      acc.concat(
+        currentFile
+          .getClasses()
+          .filter(k => k.getDecorator("webhook") !== undefined)
+      ),
+    []
+  );
+  const webhooksResult = extractWebhooks(
+    webhookClasses,
+    typeTable,
+    lociTable
+  );
+  if (webhooksResult.isErr()) return webhooksResult;
+  const webhooks = webhooksResult.unwrap();
+
   // Handle Types
   const types = typeTable.toArray();
 
@@ -134,6 +153,7 @@ export function parseContract(
     config,
     security,
     endpoints,
+    webhooks: webhooks.length > 0 ? webhooks : undefined,
     version,
     oa3servers
   };
@@ -189,4 +209,46 @@ function extractEndpoints(
     endpoints.push(endpointResult.unwrap());
   }
   return ok(endpoints);
+}
+
+function extractWebhooks(
+  webhookClasses: ClassDeclaration[],
+  typeTable: TypeTable,
+  lociTable: LociTable
+): Result<Webhook[], ParserError> {
+  const webhookNames = webhookClasses.map(k => k.getNameOrThrow());
+  const duplicateWebhookNames = [
+    ...new Set(
+      webhookNames.filter(
+        (name, index) => webhookNames.indexOf(name) !== index
+      )
+    )
+  ];
+  if (duplicateWebhookNames.length !== 0) {
+    const locations = duplicateWebhookNames.reduce<
+      { file: string; position: number }[]
+    >((acc, name) => {
+      const nameLocations = webhookClasses
+        .filter(k => k.getNameOrThrow() === name)
+        .map(k => {
+          return {
+            file: k.getSourceFile().getFilePath(),
+            position: k.getPos()
+          };
+        });
+      return acc.concat(nameLocations);
+    }, []);
+
+    return err(
+      new ParserError("webhooks must have unique names", ...locations)
+    );
+  }
+
+  const webhooks = [];
+  for (const k of webhookClasses) {
+    const webhookResult = parseWebhook(k, typeTable, lociTable);
+    if (webhookResult.isErr()) return webhookResult;
+    webhooks.push(webhookResult.unwrap());
+  }
+  return ok(webhooks);
 }

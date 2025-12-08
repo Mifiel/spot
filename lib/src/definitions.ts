@@ -8,6 +8,7 @@ export interface Contract {
   types: { name: string; typeDef: TypeDef }[];
   security?: SecurityHeader[];
   endpoints: Endpoint[];
+  webhooks?: Webhook[];
   oa3servers?: Oa3Server[];
 }
 
@@ -40,6 +41,17 @@ export interface Endpoint {
   responses: Response[];
   defaultResponse?: DefaultResponse;
   draft: boolean;
+}
+
+export interface Webhook {
+  name: string;
+  description?: string;
+  summary?: string;
+  tags: string[];
+  method: HttpMethod;
+  request?: Request;
+  responses: Response[];
+  defaultResponse?: DefaultResponse;
 }
 
 export interface Request {

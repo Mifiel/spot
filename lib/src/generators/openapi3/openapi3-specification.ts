@@ -8,6 +8,8 @@ export interface OpenApiV3 {
   security?: SecurityRequirementObject[];
   tags?: TagObject[];
   externalDocs?: ExternalDocumentationObject;
+  // Extension for webhook support in OpenAPI 3.0.x
+  "x-webhooks"?: WebhooksObject;
 }
 
 // https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.2.md#info-object
@@ -499,3 +501,8 @@ type MutuallyExclusiveExample =
       example?: never;
       examples?: ExamplesSet;
     };
+
+// Extension for webhook support
+export interface WebhooksObject {
+  [webhook: string]: PathItemObject | ReferenceObject;
+}

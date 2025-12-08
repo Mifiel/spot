@@ -15,6 +15,8 @@ export interface OpenApiV2 {
   security?: SecurityRequirementObject[];
   tags?: TagObject[];
   externalDocs?: ExternalDocumentationObject;
+  // Extension for webhook support in OpenAPI 2.0
+  "x-webhooks"?: WebhooksObject;
 }
 
 // https://github.com/OAI/OpenAPI-Specification/blob/master/versions/2.0.md#infoObject
@@ -480,3 +482,8 @@ export interface ReferenceObject {
 }
 
 type Schemes = "http" | "https" | "ws" | "wss";
+
+// Extension for webhook support
+export interface WebhooksObject {
+  [webhook: string]: PathItemObject | ReferenceObject;
+}

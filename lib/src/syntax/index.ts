@@ -3,6 +3,7 @@ export * from "./config";
 export * from "./body";
 export * from "./default-response";
 export * from "./endpoint";
+export * from "./webhook";
 export * from "./headers";
 export * from "./path-params";
 export * from "./query-params";

@@ -12,7 +12,8 @@ import {
   Oa3ServerVariable,
   Request,
   Response,
-  SecurityHeader
+  SecurityHeader,
+  Webhook
 } from "../../definitions";
 import {
   areStringLiteralTypes,
@@ -41,7 +42,8 @@ import {
   ResponsesObject,
   ExamplesSet,
   ServerObject,
-  ServerVariableObject
+  ServerVariableObject,
+  WebhooksObject
 } from "./openapi3-specification";
 import {
   typeToSchemaOrReferenceObject,
@@ -81,7 +83,12 @@ export function generateOpenAPI3(contract: Contract): OpenApiV3 {
             )
           ]
         : undefined,
-    servers: contract.oa3servers && contractToOa3ServerObject(contract)
+    servers: contract.oa3servers && contractToOa3ServerObject(contract),
+    "x-webhooks": contract.webhooks && webhooksToWebhooksObject(
+      contract.webhooks,
+      typeTable,
+      contract.config
+    )
   };
 
   return openapi;
@@ -457,4 +464,140 @@ function oa3ServerVariableToServerVariableObject(
   return {
     default: oa3ServerVariable.defaultValue
   };
+}
+
+function webhooksToWebhooksObject(
+  webhooks: Webhook[],
+  typeTable: TypeTable,
+  config: Config
+): WebhooksObject {
+  return webhooks.reduce<WebhooksObject>((acc, webhook) => {
+    const pathItem: PathItemObject = webhookToPathItemObject(webhook, typeTable, config);
+    acc[webhook.name] = pathItem;
+    return acc;
+  }, {});
+}
+
+function webhookToPathItemObject(
+  webhook: Webhook,
+  typeTable: TypeTable,
+  config: Config
+): PathItemObject {
+  const operation = webhookToOperationObject(webhook, typeTable, config);
+  
+  // Webhooks typically use POST, but we support the method defined by the user
+  switch (webhook.method) {
+    case "GET":
+      return { get: operation };
+    case "POST":
+      return { post: operation };
+    case "PUT":
+      return { put: operation };
+    case "PATCH":
+      return { patch: operation };
+    case "DELETE":
+      return { delete: operation };
+    case "HEAD":
+      return { head: operation };
+    default:
+      assertNever(webhook.method);
+  }
+}
+
+function webhookToOperationObject(
+  webhook: Webhook,
+  typeTable: TypeTable,
+  config: Config
+): OperationObject {
+  const webhookRequest = webhook.request;
+
+  return {
+    summary: webhook.summary,
+    description: webhook.description,
+    tags: webhook.tags.length > 0 ? webhook.tags : undefined,
+    operationId: webhook.name,
+    parameters:
+      webhookRequest &&
+      webhookRequestToParameterObjects(webhookRequest, typeTable, config),
+    requestBody:
+      webhookRequest?.body &&
+      webhookRequestBodyToRequestBodyObject(webhookRequest.body, typeTable),
+    responses: webhookResponsesToResponsesObject(
+      {
+        responses: webhook.responses,
+        default: webhook.defaultResponse
+      },
+      typeTable
+    )
+  };
+}
+
+function webhookRequestToParameterObjects(
+  request: Request,
+  typeTable: TypeTable,
+  config: Config
+): ParameterObject[] {
+  // For webhooks, we typically don't have path parameters, but we support headers and query params
+  const queryParameters: QueryParameterObject[] = request.queryParams.map(
+    p => ({
+      name: p.name,
+      in: "query",
+      description: p.description,
+      ...typeToQueryParameterSerializationStrategy(p.type, typeTable, config),
+      required: !p.optional,
+      schema: typeToSchemaOrReferenceObject(p.type, typeTable),
+      examples: exampleToOpenApiExampleSet(p.examples)
+    })
+  );
+
+  const headerParameters: HeaderParameterObject[] = request.headers.map(p => ({
+    name: p.name,
+    in: "header",
+    description: p.description,
+    required: !p.optional,
+    schema: typeToSchemaOrReferenceObject(p.type, typeTable),
+    examples: exampleToOpenApiExampleSet(p.examples)
+  }));
+
+  const parameters: ParameterObject[] = [];
+  return parameters.concat(queryParameters, headerParameters);
+}
+
+function webhookRequestBodyToRequestBodyObject(
+  requestBody: Body,
+  typeTable: TypeTable
+): RequestBodyObject {
+  const contentType = requestBody.contentType ?? "application/json";
+  const content = {
+    [contentType]: {
+      schema: typeToSchemaOrReferenceObject(requestBody.type, typeTable)
+    }
+  };
+  return { content, required: true };
+}
+
+function webhookResponsesToResponsesObject(
+  responses: {
+    responses: Response[];
+    default?: DefaultResponse;
+  },
+  typeTable: TypeTable
+): ResponsesObject {
+  const responsesObject: ResponsesObject = {};
+
+  for (const response of responses.responses) {
+    responsesObject[response.status.toString()] = endpointResponseToResponseObject(
+      response,
+      typeTable
+    );
+  }
+
+  if (responses.default) {
+    responsesObject.default = endpointResponseToResponseObject(
+      responses.default,
+      typeTable
+    );
+  }
+
+  return responsesObject;
 }

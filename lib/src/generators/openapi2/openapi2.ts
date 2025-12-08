@@ -7,7 +7,8 @@ import {
   HttpMethod,
   isSpecificResponse,
   Request,
-  Response
+  Response,
+  Webhook
 } from "../../definitions";
 import { TypeTable } from "../../types";
 import { KeyOfType } from "../../util";
@@ -31,7 +32,8 @@ import {
   QueryParameterObject,
   ResponseObject,
   ResponsesObject,
-  SecurityDefinitionsObject
+  SecurityDefinitionsObject,
+  WebhooksObject
 } from "./openapi2-specification";
 import {
   typeToSchemaObject,
@@ -73,7 +75,12 @@ export function generateOpenAPI2(contract: Contract): OpenApiV2 {
               {} as Record<string, string[]>
             )
           ]
-        : undefined
+        : undefined,
+    "x-webhooks": contract.webhooks && webhooksToWebhooksObject(
+      contract.webhooks,
+      typeTable,
+      contract.config
+    )
   };
 
   return openapi;
@@ -276,4 +283,130 @@ function httpMethodToPathItemMethod(
     default:
       assertNever(method);
   }
+}
+
+function webhooksToWebhooksObject(
+  webhooks: Webhook[],
+  typeTable: TypeTable,
+  config: Config
+): WebhooksObject {
+  return webhooks.reduce<WebhooksObject>((acc, webhook) => {
+    const pathItem: PathItemObject = webhookToPathItemObject(webhook, typeTable, config);
+    acc[webhook.name] = pathItem;
+    return acc;
+  }, {});
+}
+
+function webhookToPathItemObject(
+  webhook: Webhook,
+  typeTable: TypeTable,
+  config: Config
+): PathItemObject {
+  const operation = webhookToOperationObject(webhook, typeTable, config);
+  
+  // Webhooks typically use POST, but we support the method defined by the user
+  switch (webhook.method) {
+    case "GET":
+      return { get: operation };
+    case "POST":
+      return { post: operation };
+    case "PUT":
+      return { put: operation };
+    case "PATCH":
+      return { patch: operation };
+    case "DELETE":
+      return { delete: operation };
+    case "HEAD":
+      return { head: operation };
+    default:
+      assertNever(webhook.method);
+  }
+}
+
+function webhookToOperationObject(
+  webhook: Webhook,
+  typeTable: TypeTable,
+  config: Config
+): OperationObject {
+  const webhookRequest = webhook.request;
+
+  let consumes: string[] | undefined;
+  if (webhookRequest?.body?.contentType) {
+    consumes = [webhookRequest.body.contentType];
+  }
+
+  return {
+    summary: webhook.summary,
+    description: webhook.description,
+    tags: webhook.tags.length > 0 ? webhook.tags : undefined,
+    operationId: webhook.name,
+    consumes,
+    parameters:
+      webhookRequest &&
+      webhookRequestToParameterObjects(webhookRequest, typeTable, config),
+    responses: webhookResponsesToResponsesObject(
+      {
+        responses: webhook.responses,
+        default: webhook.defaultResponse
+      },
+      typeTable
+    )
+  };
+}
+
+function webhookRequestToParameterObjects(
+  request: Request,
+  typeTable: TypeTable,
+  config: Config
+): ParameterObject[] {
+  const parameters: ParameterObject[] = [];
+
+  // Query parameters
+  const queryParameters: QueryParameterObject[] = request.queryParams.map(
+    p => queryParamToQueryParameterObject(p, typeTable, config)
+  );
+
+  // Header parameters  
+  const headerParameters: HeaderParameterObject[] = request.headers.map(
+    p => requestHeaderToHeaderParameterObject(p, typeTable)
+  );
+
+  // Body parameter (if exists)
+  if (request.body) {
+    const bodyParameter: BodyParameterObject = {
+      name: "body",
+      in: "body",
+      required: true,
+      schema: typeToSchemaObject(request.body.type, typeTable)
+    };
+    parameters.push(bodyParameter);
+  }
+
+  return parameters.concat(queryParameters, headerParameters);
+}
+
+function webhookResponsesToResponsesObject(
+  responses: {
+    responses: Response[];
+    default?: DefaultResponse;
+  },
+  typeTable: TypeTable
+): ResponsesObject {
+  const responsesObject: ResponsesObject = {};
+
+  for (const response of responses.responses) {
+    responsesObject[response.status.toString()] = endpointResponseToResponseObject(
+      response,
+      typeTable
+    );
+  }
+
+  if (responses.default) {
+    responsesObject.default = endpointResponseToResponseObject(
+      responses.default,
+      typeTable
+    );
+  }
+
+  return responsesObject;
 }
