@@ -103,11 +103,51 @@ export interface ComponentsObject {
   securitySchemes?: { [securityScheme: string]: SecuritySchemeObject };
 }
 
-export interface SecuritySchemeObject {
+export type SecuritySchemeObject =
+  | ApiKeySecuritySchemeObject
+  | HttpSecuritySchemeObject
+  | OAuth2SecuritySchemeObject
+  | OpenIdConnectSecuritySchemeObject;
+
+export interface ApiKeySecuritySchemeObject {
   type: "apiKey";
-  in: "header";
   name: string;
+  in: "query" | "header" | "cookie";
   description?: string;
+}
+
+export interface HttpSecuritySchemeObject {
+  type: "http";
+  scheme: string;
+  bearerFormat?: string;
+  description?: string;
+}
+
+export interface OAuth2SecuritySchemeObject {
+  type: "oauth2";
+  flows: OAuthFlowsObject;
+  description?: string;
+}
+
+export interface OpenIdConnectSecuritySchemeObject {
+  type: "openIdConnect";
+  openIdConnectUrl: string;
+  description?: string;
+}
+
+/**
+ * Spot does not yet capture OAuth flow URLs, so generated documents emit an
+ * empty flows object. Each flow stays optional so that object stays valid.
+ */
+export interface OAuthFlowsObject {
+  implicit?: { authorizationUrl: string; scopes: { [scope: string]: string } };
+  password?: { tokenUrl: string; scopes: { [scope: string]: string } };
+  clientCredentials?: { tokenUrl: string; scopes: { [scope: string]: string } };
+  authorizationCode?: {
+    authorizationUrl: string;
+    tokenUrl: string;
+    scopes: { [scope: string]: string };
+  };
 }
 
 export interface SecurityRequirementObject {
